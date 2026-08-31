@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wear OS Browser & IDM Download Grabber</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="desktop-layout">
+    
+    <!-- Sol Açıklama ve Özellik Paneli -->
+    <div class="control-panel">
+      <div class="brand-badge">⚡ Samsung Internet & IDM Mimarisi</div>
+      <h1>Wear OS Akıllı Saat Web Tarayıcısı</h1>
+      <p>Gerçek web sitelerini (Google, Vikipedi, Haberler) dairesel AMOLED ekranda açan, SSL kilitli güvenli bağlantı sunan ve sayfadaki tüm <strong>MP4, Video, MP3 Müzik, PDF, Fotoğraf</strong> dosyalarını otomatik yakalayan IDM (Download Sniffer) motoru.</p>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h4>🔒 Güvenli Web (SSL/HTTPS)</h4>
+          <p>Adres çubuğunda anlık yeşil kilit ve domain doğrulaması.</p>
+        </div>
+        <div class="feature-card">
+          <h4>📥 IDM Medya Yakalayıcı</h4>
+          <p>Sayfadaki video, müzik veya PDF'leri tespit edip indirme rozeti çıkarır.</p>
+        </div>
+        <div class="feature-card">
+          <h4>⭐ Yer İmleri & İndirilenler</h4>
+          <p>Hızlı erişim menüsü, geçmiş ve indirilen dosyalar deposu.</p>
+        </div>
+        <div class="feature-card">
+          <h4>🔄 Döner Çerçeve (Rotary)</h4>
+          <p>Fiziksel saat bezeli gibi fare tekerleğiyle sayfayı kaydırın.</p>
+        </div>
+      </div>
+
+      <div class="quick-test-bar">
+        <button class="test-btn" onclick="navigateTo('https://www.google.com')">Google Ara</button>
+        <button class="test-btn" onclick="navigateTo('https://tr.wikipedia.org')">Vikipedi</button>
+        <button class="test-btn" onclick="triggerSnifferWithDemos()">🎬 Medyalı Sayfa Testi</button>
+      </div>
+    </div>
+
+    <!-- Akıllı Saat Kasası (Samsung Galaxy Watch Stili) -->
+    <div class="watch-container">
+      <div class="watch-bezel" id="watchBezel">
+        <div class="watch-screen" id="watchScreen">
+
+          <!-- 1. ÜST STATUS & ADRES ÇUBUĞU (OMNIBOX) -->
+          <div class="omnibox-header">
+            <div class="status-row">
+              <span class="clock-display" id="watchClock">12:00</span>
+              <span class="status-badge" id="sslBadge">🔒 HTTPS</span>
+              <span class="battery-display">🔋 92%</span>
+            </div>
+
+            <div class="url-bar" onclick="openSearchModal()">
+              <span class="ssl-icon" id="sslIcon">🔒</span>
+              <span class="url-text" id="displayUrl">google.com</span>
+              <button class="reload-btn" onclick="event.stopPropagation(); reloadPage()">↻</button>
+            </div>
+          </div>
+
+          <!-- 2. GERÇEK WEB FRAME (PROXY İLE ÇALIŞIR) -->
+          <div class="webview-container" id="webviewContainer">
+            <iframe id="webIframe" src="/proxy?url=https%3A%2F%2Ftr.wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+          </div>
+
+          <!-- 3. IDM YÜZEN MEDYA YAKALAYICI ROZETİ (SNIFFER BUTTON) -->
+          <div class="idm-sniff-badge" id="idmBadge" onclick="openIdmSniffDrawer()">
+            <span class="pulse-icon">⚡</span>
+            <span id="sniffCount">2 Medya</span>
+          </div>
+
+          <!-- 4. ALT GEZİNME ÇUBUĞU (SAMSUNG BROWSER STİLİ) -->
+          <div class="bottom-toolbar">
+            <button class="tool-btn" onclick="historyBack()" title="Geri">◀</button>
+            <button class="tool-btn" onclick="historyForward()" title="İleri">▶</button>
+            <button class="tool-btn home" onclick="navigateTo('https://www.google.com')" title="Ana Sayfa">🏠</button>
+            <button class="tool-btn" onclick="openBookmarksDrawer()" title="Yer İmleri">⭐</button>
+            <button class="tool-btn" onclick="openDownloadsDrawer()" title="İndirilenler">📥</button>
+            <button class="tool-btn" onclick="openMenuDrawer()" title="Menü">☰</button>
+          </div>
+
+          <!-- === MODALLAR & ÇEKMECELER === -->
+
+          <!-- A. Arama & URL Giriş Modalı -->
+          <div class="drawer-modal" id="searchModal">
+            <div class="drawer-header">Web'de Ara veya URL Gir</div>
+            <div class="search-input-wrapper">
+              <input type="text" id="searchInput" placeholder="google.com veya arama..." class="watch-text-input">
+              <button class="voice-btn" onclick="voiceSearchSimulate()" title="Sesli Söyle">🎤</button>
+            </div>
+            <div class="drawer-actions">
+              <button class="action-btn primary" onclick="submitSearch()">Git ➔</button>
+              <button class="action-btn secondary" onclick="closeDrawer('searchModal')">Kapat</button>
+            </div>
+          </div>
+
+          <!-- B. IDM Yakalanan Medyalar Listesi -->
+          <div class="drawer-modal" id="idmDrawer">
+            <div class="drawer-header">📥 IDM Medya Yakalayıcı</div>
+            <div class="drawer-list" id="idmMediaList">
+              <!-- JS ile dinamik dolar -->
+            </div>
+            <button class="action-btn secondary" onclick="closeDrawer('idmDrawer')" style="margin-top: 8px;">Kapat</button>
+          </div>
+
+          <!-- C. Format ve Kalite Seçim Ekranı -->
+          <div class="drawer-modal" id="formatModal">
+            <div class="drawer-header">İndirme Seçenekleri</div>
+            <div class="file-subtitle" id="formatFileName">video.mp4</div>
+            <div class="drawer-list" id="formatListContainer">
+              <div class="list-item" onclick="startDownload('1080p FHD', 'MP4', 85)">
+                <div><strong>1080p FHD</strong><div class="sub-text">MP4 • 85 MB</div></div>
+                <span class="item-tag">HD</span>
+              </div>
+              <div class="list-item" onclick="startDownload('720p HD', 'MP4', 42)">
+                <div><strong>720p HD</strong><div class="sub-text">MP4 • 42 MB</div></div>
+                <span class="item-tag">Standart</span>
+              </div>
+              <div class="list-item" onclick="startDownload('Ses (MP3)', 'MP3', 6.8)">
+                <div><strong>Ses Kaydı (Müzik)</strong><div class="sub-text">MP3 • 6.8 MB</div></div>
+                <span class="item-tag audio">Ses</span>
+              </div>
+            </div>
+            <button class="action-btn secondary" onclick="closeDrawer('formatModal')" style="margin-top: 6px;">İptal</button>
+          </div>
+
+          <!-- D. Radyal İlerleme Çemberi (İndirme Ekranı) -->
+          <div class="drawer-modal" id="progressModal">
+            <div class="radial-container">
+              <svg class="progress-svg" width="150" height="150">
+                <circle class="circle-track" cx="75" cy="75" r="62"></circle>
+                <circle class="circle-bar" id="circleBar" cx="75" cy="75" r="62"></circle>
+              </svg>
+              <div class="radial-center">
+                <span class="radial-pct" id="radialPct">0%</span>
+                <span class="radial-speed" id="radialSpeed">0 KB/s</span>
+                <span class="radial-status" id="radialStatus">İndiriliyor</span>
+              </div>
+            </div>
+            <div class="progress-btns">
+              <button class="ctrl-btn" id="pauseResumeBtn" onclick="togglePauseDownload()">❚❚</button>
+              <button class="ctrl-btn cancel" onclick="cancelActiveDownload()">✕</button>
+            </div>
+          </div>
+
+          <!-- E. Yer İmleri Çekmecesi -->
+          <div class="drawer-modal" id="bookmarksDrawer">
+            <div class="drawer-header">⭐ Yer İmleri</div>
+            <div class="drawer-list" id="bookmarksList">
+              <div class="list-item" onclick="navigateTo('https://www.google.com')">
+                <div><strong>Google</strong><div class="sub-text">google.com</div></div>
+                <span>➔</span>
+              </div>
+              <div class="list-item" onclick="navigateTo('https://tr.wikipedia.org')">
+                <div><strong>Vikipedi</strong><div class="sub-text">tr.wikipedia.org</div></div>
+                <span>➔</span>
+              </div>
+              <div class="list-item" onclick="navigateTo('https://www.diyanet.gov.tr')">
+                <div><strong>Diyanet Haber</strong><div class="sub-text">diyanet.gov.tr</div></div>
+                <span>➔</span>
+              </div>
+            </div>
+            <div class="drawer-actions" style="margin-top: 8px;">
+              <button class="action-btn primary" onclick="addCurrentPageToBookmarks()">+ Ekle</button>
+              <button class="action-btn secondary" onclick="closeDrawer('bookmarksDrawer')">Kapat</button>
+            </div>
+          </div>
+
+          <!-- F. İndirilenler Yöneticisi Çekmecesi -->
+          <div class="drawer-modal" id="downloadsDrawer">
+            <div class="drawer-header">📥 İndirilen Dosyalar</div>
+            <div class="drawer-list" id="downloadsList">
+              <div class="list-item">
+                <div><strong>Hafizlik_Cuz_30.mp3</strong><div class="sub-text">18.4 MB • Tamamlandı</div></div>
+                <span class="item-tag audio">MP3</span>
+              </div>
+              <div class="list-item">
+                <div><strong>Ders_Notlari.pdf</strong><div class="sub-text">4.2 MB • Tamamlandı</div></div>
+                <span class="item-tag">PDF</span>
+              </div>
+            </div>
+            <button class="action-btn secondary" onclick="closeDrawer('downloadsDrawer')" style="margin-top: 8px;">Kapat</button>
+          </div>
+
+          <!-- G. Tarayıcı Menüsü (Samsung Browser Stili) -->
+          <div class="drawer-modal" id="menuDrawer">
+            <div class="drawer-header">Tarayıcı Seçenekleri</div>
+            <div class="drawer-list">
+              <div class="list-item" onclick="toggleDesktopMode()">
+                <div><strong>Masaüstü Görünümü</strong><div class="sub-text" id="desktopModeStatus">Kapalı</div></div>
+                <span id="desktopToggleIcon">💻</span>
+              </div>
+              <div class="list-item" onclick="addCurrentPageToBookmarks()">
+                <div><strong>Sayfayı Kaydet</strong><div class="sub-text">Yer İmlerine Ekle</div></div>
+                <span>⭐</span>
+              </div>
+              <div class="list-item" onclick="clearBrowserData()">
+                <div><strong>Geçmişi Temizle</strong><div class="sub-text">Çerezler ve Önbellek</div></div>
+                <span>🗑️</span>
+              </div>
+            </div>
+            <button class="action-btn secondary" onclick="closeDrawer('menuDrawer')" style="margin-top: 8px;">Kapat</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
