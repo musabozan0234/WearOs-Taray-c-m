@@ -1,0 +1,1 @@
+bu yapmak istediğim şey şu anda bir wearOS tarayıcı içinde MP4 ve MP4 ve diğer indirmeleri sağlayan bir program var bununla birlikte saatte istediğimiz gibi dosyaları yönetebilir sitelerde gezebiliriz
